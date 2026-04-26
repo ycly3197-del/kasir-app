@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Kasir AJAX</title>
+</head>
+<body>
+
+<h1>KASIR AJAX</h1>
+
+<h2>Tambah Barang</h2>
+<input id="nama" placeholder="Nama">
+<input id="harga" placeholder="Harga">
+<input id="stok" placeholder="Stok">
+<button onclick="tambahBarang()">Tambah</button>
+
+<h2>Daftar Barang</h2>
+<div id="listBarang"></div>
+
+<h2>Keranjang</h2>
+<div id="keranjang"></div>
+
+<h2>Bayar</h2>
+<input id="uang" placeholder="Uang">
+<button onclick="bayar()">Bayar</button>
+
+<p id="hasil"></p>
+
+<script>
+async function loadBarang() {
+    let res = await fetch("/barang")
+    let data = await res.json()
+
+    let html = ""
+    data.forEach((b, i) => {
+        html += `
+        <p>
+            ${b.nama} - ${b.harga} (stok: ${b.stok})
+            <input id="j${i}" placeholder="qty">
+            <button onclick="beli(${i})">Beli</button>
+        </p>
+        `
+    })
+
+    document.getElementById("listBarang").innerHTML = html
+}
+
+async function tambahBarang() {
+    await fetch("/tambah_barang", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            nama: document.getElementById("nama").value,
+            harga: document.getElementById("harga").value,
+            stok: document.getElementById("stok").value
+        })
+    })
+
+    loadBarang()
+}
+
+async function beli(i) {
+    let jumlah = document.getElementById("j"+i).value
+
+    let res = await fetch("/beli", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            index: i,
+            jumlah: jumlah
+        })
+    })
+
+    let data = await res.json()
+
+    if (data.error) {
+        alert(data.error)
+    }
+
+    loadKeranjang()
+}
+
+async function loadBarang() {
+    let res = await fetch("/barang")
+    let data = await res.json()
+
+    let html = ""
+    data.forEach((b) => {
+        html += `
+        <p>
+            ${b.nama} - ${b.harga} (stok: ${b.stok})
+            <input id="j${b.id}" placeholder="qty">
+            <button onclick="beli(${b.id})">Beli</button>
+        </p>
+        `
+    })
+
+    document.getElementById("listBarang").innerHTML = html
+}
+
+async function beli(id) {
+    let jumlah = document.getElementById("j"+id).value
+
+    let res = await fetch("/beli", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            id: id,
+            jumlah: jumlah
+        })
+    })
+
+    let data = await res.json()
+
+    if (data.error) {
+        alert(data.error)
+    }
+
+    loadKeranjang()
+    loadBarang()
+}
+</script>
+</body>
+</html>
